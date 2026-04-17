@@ -73,15 +73,27 @@ The API interacts with query parameters to filter events by `month` and `year`. 
   - `year` (required): The 4-digit year.
 - **Example:** `GET /api?month=4&year=2024`
 
-### 2. Sync / Scrape Events
+## CLI Commands
+
+To keep the synchronization process secure and private, it is triggered via a CLI command instead of a public endpoint.
+
+### Sync / Scrape Events
 
 Triggers the web scraper to fetch data for the specified month/year from `tanggalan.com` and stores it in the database.
 
-- **Endpoint:** `POST /api/sync` _(Note: Currently accepts any HTTP method via HandleFunc, but POST is conceptually recommended)_
-- **Query Parameters:**
-  - `month` (required): The numeric month (1-12).
-  - `year` (required): The 4-digit year.
-- **Example:** `POST /api/sync?month=4&year=2024`
+**Sync a specific month:**
+```bash
+go run cmd/api/main.go -sync -month 4 -year 2024
+```
+
+**Sync an entire year:**
+```bash
+go run cmd/api/main.go -sync -year 2024
+```
+
+- `-sync` (required to run the CLI instead of the web server)
+- `-year` (required): The 4-digit year.
+- `-month` (optional): The numeric month (1-12). If omitted, the tool will sync all 12 months for the given year.
 
 ## Docker Deployment
 
