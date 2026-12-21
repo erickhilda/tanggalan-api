@@ -46,24 +46,17 @@ func gracefulShutdown(apiServer *http.Server, done chan bool) {
 func main() {
 	// Setup flags
 	syncFlag := flag.Bool("sync", false, "Run the scraper to sync events instead of starting the web server")
-	monthFlag := flag.Int("month", 0, "Month to sync (1-12). Optional. If omitted, syncs the entire year.")
+	fileFlag := flag.String("file", "", "Path to the official SKB 3 Menteri PDF or text file. Required if -sync is true.")
 	yearFlag := flag.Int("year", 0, "Year to sync. Required if -sync is true.")
 	flag.Parse()
 
 	// If -sync is true, we run the scraper and exit
 	if *syncFlag {
 		if *yearFlag == 0 {
-			log.Fatal("The -year flag is required when using -sync. Example: go run cmd/api/main.go -sync -year 2024")
+			log.Fatal("The -year flag is required when using -sync. Example: go run cmd/api/main.go -sync -year 2024 -file \"...\"")
 		}
-
-		var monthsToSync []int
-		if *monthFlag == 0 {
-			for i := 1; i <= 12; i++ {
-				monthsToSync = append(monthsToSync, i)
-			}
-			log.Printf("Starting full year sync for %d...", *yearFlag)
-		} else {
-			monthsToSync = []int{*monthFlag}
+		if *fileFlag == "" {
+			log.Fatal("The -file flag is required when using -sync. Example: go run cmd/api/main.go -sync -year 2024 -file \"...\"")
 		}
 
 		dbPath := os.Getenv("DB_PATH")
@@ -79,26 +72,12 @@ func main() {
 
 		queries := database.New(conn)
 
-		for i, m := range monthsToSync {
-			monthName, err := scraper.GetMonthName(m)
-			if err != nil {
-				log.Printf("Invalid month: %v", err)
-				continue
-			}
-
-			log.Printf("Syncing %s %d...", monthName, *yearFlag)
-			status, err := scraper.SyncEventsFromTanggalan(context.Background(), queries, monthName, *yearFlag)
-			if err != nil {
-				log.Printf("Failed to sync %s: %v", monthName, err)
-			} else {
-				log.Printf("Successfully synced %s: %s", monthName, status)
-			}
-
-			// Be nice to the server if syncing multiple months
-			if len(monthsToSync) > 1 && i < len(monthsToSync)-1 {
-				time.Sleep(500 * time.Millisecond)
-			}
+		log.Printf("Starting full year sync for %d from file...", *yearFlag)
+		status, err := scraper.SyncEventsFromFile(context.Background(), queries, *fileFlag, *yearFlag)
+		if err != nil {
+			log.Fatalf("Failed to sync from file: %v", err)
 		}
+		log.Printf("Successfully synced year %d: %s", *yearFlag, status)
 
 		log.Println("Sync process finished.")
 		return // Exit early, do not start HTTP server

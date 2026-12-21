@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
-	"github.com/PuerkitoBio/goquery"
+	"github.com/ledongthuc/pdf"
 
 	db "tanggalan-api/internal/database"
 )
@@ -22,11 +24,9 @@ type Holiday struct {
 func generateDateList(startDayStr, endDayStr, monthStr, yearStr string) []string {
 	var result []string
 
-	// Format layout input dan output
 	inputLayout := "2 January 2006"
 	outputLayout := "2006-01-02"
 
-	// Gabungkan untuk parsing
 	startDateStr := fmt.Sprintf("%s %s %s", startDayStr, monthStr, yearStr)
 	endDateStr := fmt.Sprintf("%s %s %s", endDayStr, monthStr, yearStr)
 
@@ -44,115 +44,209 @@ func generateDateList(startDayStr, endDayStr, monthStr, yearStr string) []string
 }
 
 func expandDateRange(text, currentMonth string, currentYear int) []string {
-	text = strings.ToLower(strings.TrimSpace(text))
-	dateStr := TranslateIndoMonth(text)
-
-	// "2 - 4 april 2025"
-	if strings.Contains(dateStr, "-") {
-		parts := strings.Split(dateStr, "-")
-		if len(parts) == 2 {
-			start := strings.TrimSpace(parts[0])
-			rest := strings.TrimSpace(parts[1]) // example: "4 april 2025"
-			endParts := strings.Fields(rest)
-
-			if len(endParts) >= 3 {
-				endDay, endMonth, endYear := endParts[0], endParts[1], endParts[2]
-				return generateDateList(start, endDay, endMonth, endYear)
-			} else if len(endParts) == 2 {
-				endDay, endMonth := endParts[0], endParts[1]
-				return generateDateList(start, endDay, endMonth, fmt.Sprint(currentYear))
-			} else if len(endParts) == 1 {
-				endDay := endParts[0]
-				return generateDateList(start, endDay, currentMonth, fmt.Sprint(currentYear))
-			}
-		}
+	if dates := expandDateText(text, currentYear); len(dates) > 0 {
+		return dates
 	}
-
-	// fallback: try full single date first (e.g., "1 april 2025")
-	if t, err := time.Parse("2 January 2006", dateStr); err == nil {
-		return []string{t.Format("2006-01-02")}
+	if currentMonth != "" {
+		return expandDateText(strings.TrimSpace(text+" "+currentMonth), currentYear)
 	}
-
-	// fallback: single day format like "6 april"
-	if t, err := time.Parse("2 January", dateStr); err == nil {
-		t = t.AddDate(currentYear-t.Year(), 0, 0)
-		return []string{t.Format("2006-01-02")}
-	}
-
 	return nil
 }
 
-func ScrapEventByMonthAndYear(month string, year int) ([]Holiday, error) {
-	month = strings.ToLower(month)
-	url := fmt.Sprintf("https://tanggalan.com/%s-%d", month, year)
-
-	res, err := http.Get(url)
+func readPdfText(filepath string) (string, error) {
+	f, r, err := pdf.Open(filepath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch data: %w", err)
+		return "", err
 	}
-	defer res.Body.Close()
+	defer f.Close()
 
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status code: %d", res.StatusCode)
+	var buf strings.Builder
+	totalPage := r.NumPage()
+
+	for pageIndex := 1; pageIndex <= totalPage; pageIndex++ {
+		p := r.Page(pageIndex)
+		if p.V.IsNull() {
+			continue
+		}
+		txt, err := p.GetPlainText(nil)
+		if err != nil {
+			return "", err
+		}
+		buf.WriteString(txt)
+		buf.WriteString("\n")
 	}
-
-	doc, err := goquery.NewDocumentFromReader(res.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse HTML: %w", err)
-	}
-
-	var events []Holiday
-
-	doc.Find("#events > div > .event").Each(func(i int, s *goquery.Selection) {
-		title := strings.TrimSpace(s.Find(".namaevent").Text())
-		if title == "" {
-			return
-		}
-
-		dateText := strings.TrimSpace(s.Find(".tanggal").Text())
-		if dateText == "" {
-			s.Find("div").Each(func(i int, div *goquery.Selection) {
-				if i > 0 && dateText == "" {
-					dateText = strings.TrimSpace(div.Text())
-				}
-			})
-		}
-
-		dateList := expandDateRange(dateText, month, year)
-		isNationalHoliday := s.Find(".libur").Length() > 0
-
-		for _, date := range dateList {
-			events = append(events, Holiday{
-				Title:             title,
-				Date:              date,
-				IsNationalHoliday: isNationalHoliday,
-			})
-		}
-	})
-
-	return events, nil
+	return buf.String(), nil
 }
 
-func SyncEventsFromTanggalan(ctx context.Context, q *db.Queries, month string, year int) (string, error) {
-	events, err := ScrapEventByMonthAndYear(month, year)
+func hasMeaningfulPDFText(text string) bool {
+	trimmed := strings.TrimSpace(text)
+	if len(trimmed) < 20 {
+		return false
+	}
+	return indonesianMonthRe.MatchString(trimmed)
+}
+
+var (
+	textCrossMonthRe   = regexp.MustCompile(`(?i)(\d{1,2}\s+[a-z]+\s*-\s*\d{1,2}\s+[a-z]+)`)
+	textSingleMonthRe  = regexp.MustCompile(`(?i)(\d{1,2}(?:\s*(?:,|-|\bdan\b)\s*\d{1,2})*)\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\b`)
+	indonesianDayNames = map[string]bool{
+		"senin": true, "selasa": true, "rabu": true, "kamis": true,
+		"jumat": true, "jum'at": true, "sabtu": true, "minggu": true,
+	}
+)
+
+func parsePDFText(text string, year int) []Holiday {
+	events := []Holiday{}
+	isNationalHoliday := true
+
+	for _, rawLine := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" {
+			continue
+		}
+		if found, national := detectSectionHeading(line); found {
+			isNationalHoliday = national
+			continue
+		}
+
+		var datePart, titlePart string
+		if loc := textCrossMonthRe.FindStringIndex(line); loc != nil {
+			datePart = line[loc[0]:loc[1]]
+			titlePart = strings.TrimSpace(line[loc[1]:])
+		} else if match := textSingleMonthRe.FindStringSubmatchIndex(line); match != nil {
+			datePart = line[match[2]:match[3]] + " " + line[match[4]:match[5]]
+			titlePart = strings.TrimSpace(line[match[1]:])
+		} else {
+			continue
+		}
+
+		titlePart = strings.TrimLeft(titlePart, " \t-:|")
+		titlePart = stripLeadingDayNames(titlePart)
+		titlePart = strings.Join(strings.Fields(titlePart), " ")
+		if len(titlePart) < 4 {
+			continue
+		}
+
+		national := isNationalHoliday
+		if strings.Contains(strings.ToLower(titlePart), "cuti bersama") {
+			national = false
+		}
+
+		for _, date := range expandDateText(datePart, year) {
+			events = append(events, Holiday{
+				Date:              date,
+				Title:             titlePart,
+				IsNationalHoliday: national,
+			})
+		}
+	}
+
+	return events
+}
+
+func stripLeadingDayNames(title string) string {
+	fields := strings.Fields(title)
+	consumedDay := false
+	i := 0
+	for i < len(fields) {
+		trimmed := strings.Trim(fields[i], ".,;:()")
+		lower := strings.ToLower(trimmed)
+		if isDayNameToken(lower) {
+			consumedDay = true
+			i++
+			continue
+		}
+		if consumedDay && (lower == "dan" || lower == "s.d" || lower == "s/d" || fields[i] == "&") {
+			i++
+			continue
+		}
+		if trimmed == "" && consumedDay {
+			i++
+			continue
+		}
+		break
+	}
+	return strings.Join(fields[i:], " ")
+}
+
+func isDayNameToken(token string) bool {
+	if token == "" {
+		return false
+	}
+	if indonesianDayNames[token] {
+		return true
+	}
+	parts := strings.Split(token, "-")
+	if len(parts) > 1 {
+		for _, part := range parts {
+			if !indonesianDayNames[strings.TrimSpace(part)] {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// ParseEventsFromFile extracts holiday events from a SKB 3 Menteri PDF or text
+// file. Text-based PDFs use the embedded text layer; scanned PDFs fall back to
+// Tesseract TSV OCR and coordinate-based table parsing.
+func ParseEventsFromFile(filePath string, year int) ([]Holiday, error) {
+	if strings.EqualFold(filepath.Ext(filePath), ".pdf") {
+		text, textErr := readPdfText(filePath)
+		if textErr == nil && hasMeaningfulPDFText(text) {
+			events := parsePDFText(text, year)
+			if len(events) > 0 {
+				return events, nil
+			}
+		}
+		events, ocrErr := parseScannedPDF(filePath, year)
+		if ocrErr != nil {
+			if textErr != nil {
+				return nil, fmt.Errorf("failed to read PDF text and OCR failed: text=%v ocr=%w", textErr, ocrErr)
+			}
+			return nil, ocrErr
+		}
+		return events, nil
+	}
+
+	bytes, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read file: %w", err)
+	}
+	return parsePDFText(string(bytes), year), nil
+}
+
+func SyncEventsFromFile(ctx context.Context, q *db.Queries, filePath string, year int) (string, error) {
+	log.Printf("Parsing file: %s...", filePath)
+
+	events, err := ParseEventsFromFile(filePath, year)
 	if err != nil {
 		return "failed", err
 	}
+	if len(events) == 0 {
+		log.Printf("Warning: No events parsed from file. Ensure the text format matches the expected pattern.")
+	}
 
+	inserted := 0
 	for _, e := range events {
 		t, err := time.Parse("2006-01-02", e.Date)
 		if err != nil {
+			log.Printf("Invalid date format: %s", e.Date)
 			continue
 		}
+
 		insertErr := q.InsertEvent(ctx, db.InsertEventParams{
 			Title:             e.Title,
 			Date:              t.Format("2006-01-02"),
 			IsNationalHoliday: e.IsNationalHoliday,
 		})
 		if insertErr != nil {
-			log.Printf("Failed to insert event %s on %s: %v", e.Title, e.Date, err)
+			log.Printf("Failed to insert event %s on %s: %v", e.Title, e.Date, insertErr)
+		} else {
+			inserted++
 		}
 	}
 
-	return "success", nil
+	return fmt.Sprintf("success, inserted %d events", inserted), nil
 }
