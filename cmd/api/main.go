@@ -16,6 +16,7 @@ import (
 	"tanggalan-api/internal/scraper"
 	"tanggalan-api/internal/server"
 
+	_ "github.com/joho/godotenv/autoload"
 	_ "modernc.org/sqlite"
 )
 
@@ -61,7 +62,7 @@ func main() {
 
 		dbPath := os.Getenv("DB_PATH")
 		if dbPath == "" {
-			dbPath = "data/database.sqlite" // Default fallback
+			dbPath = "./data/dev.db" // Default fallback
 		}
 
 		conn, err := sql.Open("sqlite", dbPath)
