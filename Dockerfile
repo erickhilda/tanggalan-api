@@ -20,8 +20,8 @@ FROM golang:1.24 AS migrator
 
 WORKDIR /app
 
-# Install goose
-RUN go install github.com/pressly/goose/v3/cmd/goose@latest
+# Install goose (pinned to a Go 1.24-compatible version)
+RUN go install github.com/pressly/goose/v3/cmd/goose@v3.24.1
 
 # Copy all needed files
 COPY . .
