@@ -1,106 +1,118 @@
-# Project tanggalan-api
+# tanggalan-api
 
-The **Unofficial API** to get data of Indonesian holidays and annual events by scraping [tanggalan.com](https://tanggalan.com).
+Indonesian National Holidays & Cuti Bersama API built from official **SKB 3 Menteri** PDFs.
 
 ## Overview
 
-`tanggalan-api` is a Go-based RESTful service that provides structured JSON data for Indonesian national holidays and significant events. It works by fetching HTML from the target website, parsing the specific event tables using `goquery`, expanding date ranges (e.g., "2 - 4 April" becomes three distinct events), and storing the results in a local SQLite database for fast retrieval.
+`tanggalan-api` is a Go-based REST API with:
+
+- An embedded **public annual calendar** at `/` (read-only).
+- A **private operator dashboard** at `/admin` for uploading SKB 3 Menteri PDFs, reviewing/editing parsed dates interactively, and publishing them.
+
+Holiday data is parsed directly from official SKB 3 Menteri PDFs. When a PDF contains selectable text, it is parsed directly; when it is scanned, pages are rendered and processed with **Tesseract TSV OCR** using Ghostscript (`gs`) or Poppler (`pdftoppm`). The entire pipeline is 100% local, fast, and deterministic — no LLM or external scraping.
 
 ## Tech Stack
 
-- **Language:** Go
+- **Language:** Go 1.24
 - **Routing:** [go-chi/chi](https://github.com/go-chi/chi)
-- **Database:** SQLite (via [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) for CGO-free setup)
-- **Database Management:** [sqlc](https://sqlc.dev/) for type-safe database code generation
+- **Database:** SQLite via [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) (CGO-free)
+- **Queries:** [sqlc](https://sqlc.dev/)
 - **Migrations:** [goose](https://github.com/pressly/goose)
-- **Web Scraping:** [PuerkitoBio/goquery](https://github.com/PuerkitoBio/goquery)
+- **PDF/OCR:** `github.com/ledongthuc/pdf`, Tesseract TSV, Ghostscript or Poppler
+- **Web UI:** Embedded HTML/CSS/JS via `embed.FS`
 
 ## Prerequisites
 
-- **Go** (version 1.22+)
-- **Make** (for running Makefile commands)
-- **Docker** & **Docker Compose** (Optional, for containerized deployment)
+- **Go 1.24+**
+- **Tesseract** with `ind` or `eng` traineddata (`tesseract-ocr` + `tesseract-ocr-ind`)
+- **Ghostscript (`gs`) or Poppler (`pdftoppm`)**
+- **Make**
+- **Docker** & **Docker Compose** (optional)
 
 ## Getting Started (Local Development)
 
-These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
+1. Copy `.env.example` to `.env` and set `ADMIN_PASSWORD` (and adjust `PORT` / `DB_PATH` if needed):
 
-1. **Clone the repository:**
+   ```bash
+   cp .env.example .env
+   # edit .env and set a strong ADMIN_PASSWORD
+   ```
 
-    ```bash
-    git clone <repository-url>
-    cd tanggalan-api
-    ```
+2. Initialize and migrate the database:
 
-2. **Initialize the Database:**
-    This script creates the SQLite database file and prepares the environment.
+   ```bash
+   make init-db
+   make migrate
+   ```
 
-    ```bash
-    make init-db
-    ```
+3. Run the server:
 
-3. **Run Migrations:**
-    Apply the necessary database schemas.
+   ```bash
+   make run
+   ```
 
-    ```bash
-    make migrate
-    ```
+   Or with live reload:
 
-4. **Run the Application:**
-    Start the server on default port (typically 8080 depending on `.env` configuration).
+   ```bash
+   make watch
+   ```
 
-    ```bash
-    make run
-    ```
+## Web Interface
 
-    Alternatively, for **live reload** during development, you can use:
-
-    ```bash
-    make watch
-    ```
-
-    _(Note: If `air` is not installed, the `Makefile` will prompt to install it for you)._
+- `GET /` — Public annual calendar (read-only).
+- `GET /admin` — Private operator dashboard: login with `ADMIN_PASSWORD`, upload a PDF for a year, review/edit the parsed calendar interactively, then **Save & Publish**.
 
 ## API Endpoints
 
-The API interacts with query parameters to filter events by `month` and `year`. Note that the month parameter expects numeric values (e.g., `1` for January, `12` for December).
+### Public
 
-### 1. Retrieve Events
+- `GET /api?year=2025` — All events for a year.
+- `GET /api?year=2025&month=4` — Events for a specific month (1–12).
+- `GET /api/years` — Available years (newest first).
 
-- **Endpoint:** `GET /api`
-- **Query Parameters:**
-  - `month` (required): The numeric month (1-12).
-  - `year` (required): The 4-digit year.
-- **Example:** `GET /api?month=4&year=2024`
+Example response for `GET /api?year=2025`:
 
-## CLI Commands
-
-To keep the synchronization process secure and private, it is triggered via a CLI command instead of a public endpoint.
-
-### Sync / Scrape Events
-
-Triggers the web scraper to fetch data for the specified month/year from `tanggalan.com` and stores it in the database.
-
-**Sync a specific month:**
-```bash
-go run cmd/api/main.go -sync -month 4 -year 2024
+```json
+[
+  {
+    "id": 1,
+    "title": "Tahun Baru 2025 Masehi",
+    "date": "2025-01-01",
+    "is_national_holiday": true
+  }
+]
 ```
 
-**Sync an entire year:**
-```bash
-go run cmd/api/main.go -sync -year 2024
-```
+### Private Operator
 
-- `-sync` (required to run the CLI instead of the web server)
-- `-year` (required): The 4-digit year.
-- `-month` (optional): The numeric month (1-12). If omitted, the tool will sync all 12 months for the given year.
+Requires `ADMIN_PASSWORD` to be configured. Authenticate with a cookie session via `/admin/api/login`, or send `Authorization: Bearer <ADMIN_PASSWORD>`, or use HTTP Basic Auth (password as the secret).
+
+- `POST /admin/api/login` — Body `{"password":"..."}`; sets session cookie.
+- `POST /admin/api/logout` — Clears session.
+- `GET /admin/api/me` — Returns authentication status.
+- `POST /admin/api/parse` — Multipart upload with `file` (`.pdf` or `.txt`) and `year`; preview only, does not modify the database.
+- `PUT /admin/api/events/{year}` — Body `{"events":[{"date":"YYYY-MM-DD","title":"...","is_national_holiday":true}]}`; transactionally replaces all events for that year and publishes them.
+
+## CLI Sync
+
+Sync a year directly from an SKB 3 Menteri PDF (or text file):
+
+```bash
+go run cmd/api/main.go -sync -year 2025 -file /path/to/skb-2025.pdf
+```
 
 ## Docker Deployment
 
-You can quickly deploy the API and its database using Docker Compose.
+Build and start the API (with persistent SQLite data mounted at `./data`):
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
-This command will build the image based on the provided `Dockerfile` and start the service in the background, mapping the necessary ports and volumes.
+Run the database migration:
+
+```bash
+docker compose run --rm migrate
+```
+
+The runtime image includes Tesseract (`ind` + `eng`) and Poppler for local OCR. Environment variables (including `ADMIN_PASSWORD`) are loaded from `.env` at runtime via `env_file` and are not baked into the image.

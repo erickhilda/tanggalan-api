@@ -1,12 +1,9 @@
 # syntax=docker/dockerfile:1
 
-### STAGE 1: Build application and goose ###
-FROM golang:1.23.2 AS builder
+### STAGE 1: Build application ###
+FROM golang:1.24 AS builder
 
 WORKDIR /app
-
-# Install goose
-RUN go install github.com/pressly/goose/v3/cmd/goose@latest
 
 # Copy go files and download dependencies
 COPY go.mod go.sum ./
@@ -15,17 +12,15 @@ RUN go mod download
 # Copy the rest of the code
 COPY . .
 
-# Build app binary
-# RUN go build -o server ./cmd/api/main.go
-# Build dengan flags untuk static binary
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -a -installsuffix cgo -o server ./cmd/api/main.go
+# Build static binary for Linux
+RUN CGO_ENABLED=0 GOOS=linux go build -o server ./cmd/api/main.go
 
-### STAGE 2: Migration-only image (optional but useful) ###
-FROM golang:1.23.2 AS migrator
+### STAGE 2: Migration-only image ###
+FROM golang:1.24 AS migrator
 
 WORKDIR /app
 
-# Install goose again
+# Install goose
 RUN go install github.com/pressly/goose/v3/cmd/goose@latest
 
 # Copy all needed files
@@ -37,23 +32,25 @@ RUN chmod +x ./scripts/*.sh
 ENTRYPOINT ["/bin/bash", "./scripts/init_db.sh"]
 
 ### STAGE 3: Final runtime image ###
-FROM debian:bullseye AS runtime
+FROM debian:bookworm-slim AS runtime
 
 WORKDIR /app
 
-# Copy built binary from builder
+# Install minimal OCR/PDF dependencies and CA certificates
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    poppler-utils \
+    tesseract-ocr \
+    tesseract-ocr-ind \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy built binary, start script, and SQL files
 COPY --from=builder /app/server /app/server
-
-# Copy env and start script
 COPY --from=builder /app/start.sh /app/start.sh
-COPY --from=builder /app/.env /app/.env
-
-# App might need access to SQL files at runtime (e.g. embedded mode)
 COPY --from=builder /app/sql /app/sql
 
 RUN chmod +x /app/start.sh
 
-EXPOSE 3000
+EXPOSE 8080
 
 ENTRYPOINT ["/app/start.sh"]
-
