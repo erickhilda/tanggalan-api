@@ -460,3 +460,28 @@ func TestAdminPublishValidation(t *testing.T) {
 		t.Errorf("invalid year path status = %d, want 400", rec.Code)
 	}
 }
+
+func TestEmbeddedWebPages(t *testing.T) {
+	s, _ := setupTestServer(t, testAdminPassword)
+	h := s.RegisterRoutes()
+
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{"/", "Tanggalan"},
+		{"/admin", "Tanggalan Admin"},
+		{"/admin/", "Tanggalan Admin"},
+	} {
+		rec := doRequest(t, h, http.MethodGet, tc.path, nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want 200", tc.path, rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+			t.Errorf("GET %s Content-Type = %q, want text/html", tc.path, ct)
+		}
+		if !strings.Contains(rec.Body.String(), tc.want) {
+			t.Errorf("GET %s body missing %q", tc.path, tc.want)
+		}
+	}
+}

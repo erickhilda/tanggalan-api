@@ -34,6 +34,10 @@ func (s *Server) RegisterRoutes() http.Handler {
 		MaxAge:           300,
 	}))
 
+	r.Get("/", s.handlePublicCalendar)
+	r.Get("/admin", s.handleAdminDashboard)
+	r.Get("/admin/", s.handleAdminDashboard)
+
 	r.Get("/api", s.handleGetEvents)
 	r.Get("/api/years", s.handleGetAvailableYears)
 
