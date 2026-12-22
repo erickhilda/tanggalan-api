@@ -484,4 +484,15 @@ func TestEmbeddedWebPages(t *testing.T) {
 			t.Errorf("GET %s body missing %q", tc.path, tc.want)
 		}
 	}
+
+	rec := doRequest(t, h, http.MethodGet, "/assets/depth.css", nil, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /assets/depth.css status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/css") {
+		t.Errorf("GET /assets/depth.css Content-Type = %q, want text/css", ct)
+	}
+	if !strings.Contains(rec.Body.String(), "--ground") {
+		t.Errorf("GET /assets/depth.css body missing --ground")
+	}
 }

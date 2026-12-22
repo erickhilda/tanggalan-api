@@ -3,334 +3,169 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tanggalan — Kalender Hari Libur Nasional & Cuti Bersama Indonesia</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>Tanggalan — Kalender Hari Libur Nasional &amp; Cuti Bersama Indonesia</title>
+  <link rel="stylesheet" href="/assets/depth.css" />
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('tanggalan_theme'); } catch (e) {}
+      var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
   <style>
-    :root {
-      --paper: #F7F3EB;
-      --paper-card: #FCF9F3;
-      --paper-subtle: #EFE9DC;
-      --ink: #171614;
-      --ink-muted: #625C52;
-      --ink-faint: #9B9488;
-      --rule: #DCD4C5;
-      --rule-strong: #171614;
-      --red: #C8281E;
-      --red-soft: #FCE8E6;
-      --red-border: #EAB4AF;
-      --amber: #A65E00;
-      --amber-soft: #FDF0D5;
-      --amber-border: #E8C785;
-      --sunday: #B84239;
-      --radius: 10px;
-      --font-display: 'Instrument Serif', Georgia, serif;
-      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      background-color: var(--paper);
-      background-image:
-        radial-gradient(rgba(23, 22, 20, 0.035) 1px, transparent 0);
-      background-size: 24px 24px;
-      color: var(--ink);
-      font-family: var(--font-sans);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-      min-height: 100vh;
-    }
-
-    .container {
+    .page {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 28px 24px 72px;
+      padding: 16px 20px 56px;
     }
 
-    /* Editorial Masthead */
-    .masthead {
-      border-top: 3px solid var(--rule-strong);
-      border-bottom: 1px solid var(--rule-strong);
-      padding: 22px 0 20px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 20px;
-      align-items: end;
-    }
-
-    .brand-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-muted);
-      margin-bottom: 6px;
-    }
-
-    .brand-title {
-      font-family: var(--font-display);
-      font-size: clamp(42px, 6vw, 68px);
-      font-weight: 400;
-      line-height: 0.96;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-title em {
-      color: var(--red);
-      font-style: italic;
-    }
-
-    .brand-subtitle {
-      margin-top: 8px;
-      font-size: 14px;
-      color: var(--ink-muted);
-      max-width: 520px;
-    }
-
-    .year-switcher {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-    }
-
-    .year-label {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--ink-muted);
-    }
-
-    .year-pills {
+    /* Summary strip */
+    .summary-card {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    .summary-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stat {
+      display: inline-flex;
+      align-items: baseline;
       gap: 6px;
-      justify-content: flex-end;
+      font-size: 12px;
+      color: var(--mut);
+      white-space: nowrap;
     }
 
-    .year-pill {
+    .stat strong {
       font-family: var(--font-mono);
       font-size: 14px;
-      font-weight: 500;
-      padding: 7px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--rule);
-      background: var(--paper-card);
+      font-weight: 600;
       color: var(--ink);
-      cursor: pointer;
-      transition: all 0.18s ease;
+      font-variant-numeric: tabular-nums;
     }
 
-    .year-pill:hover {
-      border-color: var(--ink);
-    }
-
-    .year-pill.active {
-      background: var(--ink);
-      color: var(--paper);
-      border-color: var(--ink);
-    }
-
-    /* Control & Summary Strip */
-    .control-bar {
+    .summary-right {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--rule);
-      margin-bottom: 28px;
-    }
-
-    .stats-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      align-items: center;
-    }
-
-    .stat-badge {
-      display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
     }
 
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-    }
-    .dot-national { background: var(--red); }
-    .dot-cuti { background: var(--amber); }
-
-    .stat-count {
-      font-family: var(--font-mono);
-      font-weight: 600;
-    }
-
-    .controls-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .filter-group {
-      display: inline-flex;
-      background: var(--paper-subtle);
-      padding: 3px;
-      border-radius: 8px;
-      border: 1px solid var(--rule);
-    }
-
-    .filter-btn {
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 11px;
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .filter-btn.active {
-      background: var(--paper-card);
-      color: var(--ink);
-      box-shadow: 0 1px 2px rgba(23, 22, 20, 0.08);
-    }
-
-    .api-toggle {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--rule);
-      background: var(--paper-card);
-      color: var(--ink);
-      cursor: pointer;
-      transition: border-color 0.15s ease;
-    }
-
-    .api-toggle:hover { border-color: var(--ink); }
-
-    /* API Drawer */
-    .api-drawer {
+    /* API panel */
+    .api-panel {
       display: none;
-      background: var(--ink);
-      color: var(--paper);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      margin-bottom: 24px;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
+      padding: 6px 14px;
+      margin-bottom: 14px;
     }
 
-    .api-drawer.open { display: block; animation: fadeIn 0.2s ease; }
+    .api-panel.open {
+      display: grid;
+    }
 
-    .api-drawer-row {
+    .api-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 6px 0;
+      gap: 8px 14px;
+      padding: 7px 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
     }
 
-    .api-drawer-row + .api-drawer-row {
-      border-top: 1px solid rgba(247, 243, 235, 0.14);
-      margin-top: 6px;
-      padding-top: 10px;
+    .api-row + .api-row {
+      border-top: 1px solid var(--well-line);
+    }
+
+    .api-row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .api-label {
+      color: var(--mut);
     }
 
     .api-url {
-      color: #F6D28B;
+      color: var(--ink);
       word-break: break-all;
     }
 
-    .copy-btn {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(247, 243, 235, 0.25);
-      background: transparent;
-      color: var(--paper);
-      cursor: pointer;
-    }
-    .copy-btn:hover { background: rgba(247, 243, 235, 0.12); }
-
-    /* 12-Month Almanac Grid */
+    /* 12-month grid */
     .calendar-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 22px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
     }
 
     .month-card {
-      background: var(--paper-card);
-      border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      padding: 18px 18px 16px;
+      padding: 12px 12px 10px;
       display: flex;
       flex-direction: column;
-      opacity: 0;
-      transform: translateY(10px);
-      animation: riseIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      gap: 9px;
+      min-width: 0;
     }
 
     .month-header {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: baseline;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--rule);
+      gap: 8px;
+      padding: 0 1px;
     }
 
     .month-name {
-      font-family: var(--font-display);
-      font-size: 27px;
-      font-weight: 400;
-      line-height: 1;
+      font-size: 14px;
+      font-weight: 600;
       letter-spacing: -0.01em;
+      color: var(--ink);
     }
 
-    .month-meta {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-muted);
+    .month-body {
+      padding: 7px 6px 6px;
     }
 
     .weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      text-align: center;
-      margin-bottom: 6px;
+      gap: 2px;
+      margin-bottom: 3px;
     }
 
     .weekday {
+      text-align: center;
+      padding: 2px 0;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 600;
       text-transform: uppercase;
-      color: var(--ink-faint);
-      padding: 4px 0;
+      color: var(--mut);
     }
 
-    .weekday.sun { color: var(--sunday); }
+    .weekday.sun {
+      color: var(--dan-fg);
+    }
 
     .days {
       display: grid;
@@ -339,246 +174,250 @@
     }
 
     .day {
-      aspect-ratio: 1;
+      aspect-ratio: 1 / 1;
+      min-height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
+      border-radius: 6px;
+      border: 1px solid transparent;
       font-family: var(--font-mono);
-      font-size: 12.5px;
-      border-radius: 7px;
-      color: var(--ink);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink2);
       position: relative;
       user-select: none;
-      transition: transform 0.12s ease, background 0.12s ease;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
 
-    .day.empty { visibility: hidden; }
-    .day.sun { color: var(--sunday); }
+    .day.empty {
+      visibility: hidden;
+    }
+
+    .day.sun {
+      color: var(--dan-fg);
+    }
+
+    .day.today {
+      box-shadow: inset 0 0 0 1.5px var(--link);
+      color: var(--link);
+      font-weight: 600;
+    }
 
     .day.national {
-      background: var(--red);
-      color: #FFFDFB;
+      background: var(--chip-danger);
+      border-color: var(--chip-danger-border);
+      color: var(--chip-danger-foreground);
+      box-shadow: var(--chip-sh);
       font-weight: 600;
       cursor: pointer;
     }
 
     .day.cuti {
-      background: var(--amber-soft);
-      color: var(--amber);
-      border: 1px solid var(--amber-border);
+      background: var(--chip-warning);
+      border-color: var(--chip-warning-border);
+      color: var(--chip-warning-foreground);
+      box-shadow: var(--chip-sh);
       font-weight: 600;
       cursor: pointer;
     }
 
     .day.both {
-      background: var(--red);
-      color: #FFFDFB;
-      box-shadow: inset 0 0 0 2px var(--amber-border);
+      background: var(--chip-danger);
+      border-color: var(--chip-danger-border);
+      color: var(--chip-danger-foreground);
+      box-shadow: var(--chip-sh), inset 0 0 0 1.5px var(--chip-warning-border);
       font-weight: 600;
       cursor: pointer;
-    }
-
-    .day.today {
-      outline: 2px solid var(--ink);
-      outline-offset: -2px;
-    }
-
-    .day.dimmed {
-      opacity: 0.28;
     }
 
     .day.national:hover,
     .day.cuti:hover,
     .day.both:hover {
-      transform: scale(1.08);
+      transform: translateY(-1px);
       z-index: 2;
     }
 
+    .day.dimmed {
+      opacity: 0.3;
+    }
+
     .month-events {
-      margin-top: 14px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--rule);
+      border-top: 1px solid var(--hair);
+      padding-top: 7px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      min-height: 28px;
+      gap: 1px;
+      min-height: 24px;
+      flex: 1;
     }
 
     .month-empty {
-      font-size: 12px;
-      color: var(--ink-faint);
-      font-style: italic;
+      padding: 2px 4px;
+      font-size: 11.5px;
+      color: var(--mut);
     }
 
     .event-item {
       display: grid;
-      grid-template-columns: 30px 1fr;
+      grid-template-columns: 20px 1fr;
       gap: 8px;
-      align-items: baseline;
-      font-size: 12.5px;
-      line-height: 1.38;
-      padding: 3px 5px;
-      border-radius: 5px;
-      transition: background 0.14s ease;
+      align-items: start;
+      padding: 4px 5px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      transition: background 0.12s ease;
     }
 
     .event-item.highlight {
-      background: var(--paper-subtle);
+      background: var(--sel);
     }
 
     .event-day {
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       text-align: right;
+      color: var(--mut);
+      font-variant-numeric: tabular-nums;
     }
 
-    .event-item.national .event-day { color: var(--red); }
-    .event-item.cuti .event-day { color: var(--amber); }
+    .event-item.national .event-day {
+      color: var(--chip-danger-foreground);
+    }
 
-    .event-title { color: var(--ink); }
+    .event-item.cuti .event-day {
+      color: var(--chip-warning-foreground);
+    }
 
-    .event-tag {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 1px 5px;
-      border-radius: 4px;
+    .event-title {
+      color: var(--ink);
+    }
+
+    .event-title .chip {
       margin-left: 5px;
+      padding: 1px 5px;
+      font-size: 9.5px;
       vertical-align: middle;
     }
 
-    .event-tag.cuti {
-      background: var(--amber-soft);
-      color: var(--amber);
-      border: 1px solid var(--amber-border);
-    }
-
-    /* Empty / Loading State */
+    /* Loading / empty state */
     .state-box {
       grid-column: 1 / -1;
+      padding: 44px 24px;
       text-align: center;
-      padding: 64px 24px;
-      background: var(--paper-card);
-      border: 1px dashed var(--rule);
-      border-radius: var(--radius);
     }
 
     .state-title {
-      font-family: var(--font-display);
-      font-size: 30px;
-      margin-bottom: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
     }
 
     .state-desc {
-      font-size: 14px;
-      color: var(--ink-muted);
+      font-size: 12.5px;
+      color: var(--mut);
     }
 
     footer {
-      margin-top: 48px;
-      padding-top: 18px;
-      border-top: 1px solid var(--rule);
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hair);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--ink-muted);
+      gap: 8px 16px;
+      font-size: 11.5px;
+      color: var(--mut);
     }
 
-    @keyframes riseIn {
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
+    .theme-toggle svg {
+      flex: none;
     }
 
     @media (max-width: 1024px) {
-      .calendar-grid { grid-template-columns: repeat(2, 1fr); }
+      .calendar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 680px) {
-      .container { padding: 18px 14px 48px; }
-      .masthead { grid-template-columns: 1fr; align-items: start; }
-      .year-switcher { align-items: flex-start; }
-      .year-pills { justify-content: flex-start; }
+      .page { padding: 12px 12px 40px; }
+      .chassis-right { width: 100%; justify-content: space-between; }
       .calendar-grid { grid-template-columns: 1fr; }
+      .stats { gap: 12px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="masthead">
-      <div>
-        <div class="brand-eyebrow">Almanak Resmi · SKB 3 Menteri</div>
-        <h1 class="brand-title">Tanggalan <em id="hero-year"></em></h1>
-        <p class="brand-subtitle">
-          Kalender tahunan hari libur nasional dan cuti bersama Indonesia yang bersumber dari keputusan resmi SKB 3 Menteri.
-        </p>
-      </div>
-      <div class="year-switcher">
-        <span class="year-label">Pilih Tahun</span>
-        <div class="year-pills" id="year-pills"></div>
-      </div>
-    </header>
+  <header class="chassis">
+    <div class="chassis-left">
+      <div class="logo" aria-hidden="true">T</div>
+      <h1 class="breadcrumb">
+        <span>Tanggalan</span>
+        <span class="sep">/</span>
+        <strong id="header-year">—</strong>
+      </h1>
+    </div>
+    <div class="chassis-right">
+      <div class="segmented mono" id="year-pills" role="tablist" aria-label="Pilih tahun"></div>
+      <button class="key key-sm theme-toggle js-theme-toggle" type="button" aria-label="Ganti tema">Gelap</button>
+    </div>
+  </header>
 
-    <section class="control-bar">
-      <div class="stats-group">
-        <span class="stat-badge">
-          <span class="dot dot-national"></span>
-          Libur Nasional: <span class="stat-count" id="count-national">0</span>
+  <div class="page">
+    <section class="card summary-card">
+      <div class="summary-left">
+        <span class="chip chip-success">
+          <span class="led"></span>
+          <span>Data SKB 3 Menteri</span>
         </span>
-        <span class="stat-badge">
-          <span class="dot dot-cuti"></span>
-          Cuti Bersama: <span class="stat-count" id="count-cuti">0</span>
-        </span>
-      </div>
-
-      <div class="controls-right">
-        <div class="filter-group" role="tablist" aria-label="Filter jenis hari libur">
-          <button class="filter-btn active" data-filter="all">Semua</button>
-          <button class="filter-btn" data-filter="national">Libur Nasional</button>
-          <button class="filter-btn" data-filter="cuti">Cuti Bersama</button>
+        <div class="stats">
+          <span class="stat">Libur Nasional <strong id="count-national">0</strong></span>
+          <span class="stat">Cuti Bersama <strong id="count-cuti">0</strong></span>
+          <span class="stat">Total <strong id="count-total">0</strong></span>
         </div>
-        <button class="api-toggle" id="api-toggle-btn">{ } JSON API</button>
+      </div>
+      <div class="summary-right">
+        <div class="segmented" role="tablist" aria-label="Filter jenis hari libur">
+          <button class="seg-btn active" type="button" data-filter="all" role="tab" aria-selected="true">Semua</button>
+          <button class="seg-btn" type="button" data-filter="national" role="tab" aria-selected="false">Libur Nasional</button>
+          <button class="seg-btn" type="button" data-filter="cuti" role="tab" aria-selected="false">Cuti Bersama</button>
+        </div>
+        <button class="key key-sm mono" id="api-toggle-btn" type="button" aria-expanded="false" aria-controls="api-drawer">{ } API</button>
       </div>
     </section>
 
-    <section class="api-drawer" id="api-drawer">
-      <div class="api-drawer-row">
-        <div>
-          <span style="opacity:.65">Setahun penuh:</span>
+    <section class="well api-panel" id="api-drawer" aria-label="Endpoint JSON API">
+      <div class="api-row">
+        <div class="api-row-meta">
+          <span class="api-label">Setahun penuh</span>
           <span class="api-url" id="api-url-year"></span>
         </div>
-        <button class="copy-btn" data-copy="api-url-year">Salin</button>
+        <button class="key key-sm" type="button" data-copy="api-url-year">Salin</button>
       </div>
-      <div class="api-drawer-row">
-        <div>
-          <span style="opacity:.65">Per bulan:</span>
+      <div class="api-row">
+        <div class="api-row-meta">
+          <span class="api-label">Per bulan</span>
           <span class="api-url" id="api-url-month"></span>
         </div>
-        <button class="copy-btn" data-copy="api-url-month">Salin</button>
+        <button class="key key-sm" type="button" data-copy="api-url-month">Salin</button>
       </div>
-      <div class="api-drawer-row">
-        <div>
-          <span style="opacity:.65">Daftar tahun:</span>
+      <div class="api-row">
+        <div class="api-row-meta">
+          <span class="api-label">Daftar tahun</span>
           <span class="api-url" id="api-url-years"></span>
         </div>
-        <button class="copy-btn" data-copy="api-url-years">Salin</button>
+        <button class="key key-sm" type="button" data-copy="api-url-years">Salin</button>
       </div>
     </section>
 
-    <main class="calendar-grid" id="calendar-grid">
-      <div class="state-box">
+    <section class="calendar-grid" id="calendar-grid" aria-live="polite">
+      <div class="card state-box">
         <div class="state-title">Memuat kalender…</div>
         <p class="state-desc">Mengambil data hari libur dari server.</p>
       </div>
-    </main>
+    </section>
 
     <footer>
       <span>Tanggalan API · Data berbasis SKB 3 Menteri</span>
@@ -592,6 +431,9 @@
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
     const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    const THEME_KEY = 'tanggalan_theme';
+    const SUN_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+    const MOON_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
 
     const state = {
       years: [],
@@ -601,6 +443,25 @@
     };
 
     const $ = (id) => document.getElementById(id);
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function syncThemeButtons() {
+      const dark = isDark();
+      document.querySelectorAll('.js-theme-toggle').forEach((btn) => {
+        btn.innerHTML = `${dark ? SUN_ICON : MOON_ICON}<span>${dark ? 'Terang' : 'Gelap'}</span>`;
+        btn.setAttribute('aria-label', dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
+      });
+    }
+
+    function toggleTheme() {
+      const next = !isDark();
+      document.documentElement.classList.toggle('dark', next);
+      try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch (e) {}
+      syncThemeButtons();
+    }
 
     function getQueryYear() {
       const p = new URLSearchParams(window.location.search).get('year');
@@ -621,7 +482,11 @@
       const displayYears = state.years.length ? state.years : [String(state.year)];
       displayYears.forEach((y) => {
         const btn = document.createElement('button');
-        btn.className = 'year-pill' + (Number(y) === state.year ? ' active' : '');
+        const active = Number(y) === state.year;
+        btn.type = 'button';
+        btn.className = 'seg-btn' + (active ? ' active' : '');
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(active));
         btn.textContent = y;
         btn.addEventListener('click', () => selectYear(Number(y)));
         container.appendChild(btn);
@@ -633,7 +498,8 @@
       const cuti = state.events.filter((e) => !e.is_national_holiday).length;
       $('count-national').textContent = national;
       $('count-cuti').textContent = cuti;
-      $('hero-year').textContent = state.year;
+      $('count-total').textContent = state.events.length;
+      $('header-year').textContent = state.year;
       $('footer-status').textContent = `${state.events.length} total tanggal pada ${state.year}`;
       document.title = `Tanggalan ${state.year} — Kalender Hari Libur Indonesia`;
     }
@@ -659,8 +525,7 @@
 
       for (let m = 0; m < 12; m++) {
         const card = document.createElement('article');
-        card.className = 'month-card';
-        card.style.animationDelay = `${m * 28}ms`;
+        card.className = 'card month-card';
 
         const monthEvents = byMonth[m].filter((ev) => {
           if (state.filter === 'national') return ev.is_national_holiday;
@@ -670,11 +535,18 @@
 
         const header = document.createElement('div');
         header.className = 'month-header';
-        header.innerHTML = `
-          <h2 class="month-name">${MONTHS[m]}</h2>
-          <span class="month-meta">${monthEvents.length ? `${monthEvents.length} libur` : '—'}</span>
-        `;
+        const nameEl = document.createElement('h2');
+        nameEl.className = 'month-name';
+        nameEl.textContent = MONTHS[m];
+        const countEl = document.createElement('span');
+        countEl.className = 'chip chip-neutral';
+        countEl.textContent = monthEvents.length ? `${monthEvents.length} libur` : '—';
+        header.appendChild(nameEl);
+        header.appendChild(countEl);
         card.appendChild(header);
+
+        const body = document.createElement('div');
+        body.className = 'well month-body';
 
         const wdRow = document.createElement('div');
         wdRow.className = 'weekdays';
@@ -684,7 +556,7 @@
           el.textContent = d;
           wdRow.appendChild(el);
         });
-        card.appendChild(wdRow);
+        body.appendChild(wdRow);
 
         const daysGrid = document.createElement('div');
         daysGrid.className = 'days';
@@ -735,10 +607,14 @@
 
           daysGrid.appendChild(cell);
         }
-        card.appendChild(daysGrid);
+        body.appendChild(daysGrid);
+        card.appendChild(body);
 
         if (monthEvents.length === 0) {
-          eventListEl.innerHTML = `<div class="month-empty">Tidak ada hari libur</div>`;
+          const empty = document.createElement('div');
+          empty.className = 'month-empty';
+          empty.textContent = 'Tidak ada hari libur';
+          eventListEl.appendChild(empty);
         } else {
           monthEvents.forEach((ev) => {
             const dayNum = Number(ev.date.slice(8, 10));
@@ -748,15 +624,15 @@
 
             const daySpan = document.createElement('span');
             daySpan.className = 'event-day';
-            daySpan.textContent = dayNum;
+            daySpan.textContent = String(dayNum).padStart(2, '0');
 
             const titleSpan = document.createElement('span');
             titleSpan.className = 'event-title';
-            titleSpan.textContent = ev.title;
+            titleSpan.appendChild(document.createTextNode(ev.title));
 
             if (!ev.is_national_holiday) {
               const tag = document.createElement('span');
-              tag.className = 'event-tag cuti';
+              tag.className = 'chip chip-warning';
               tag.textContent = 'Cuti';
               titleSpan.appendChild(tag);
             }
@@ -789,33 +665,64 @@
         renderCalendar();
       } catch (err) {
         $('calendar-grid').innerHTML = `
-          <div class="state-box">
+          <div class="card state-box">
             <div class="state-title">Gagal memuat data</div>
             <p class="state-desc">${err.message}</p>
           </div>`;
       }
     }
 
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.className = 'sr-only';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch (e2) {
+          return false;
+        }
+      }
+    }
+
     async function init() {
-      document.querySelectorAll('.filter-btn').forEach((btn) => {
+      syncThemeButtons();
+      document.querySelectorAll('.js-theme-toggle').forEach((btn) => {
+        btn.addEventListener('click', toggleTheme);
+      });
+
+      document.querySelectorAll('[data-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('[data-filter]').forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-selected', 'false');
+          });
           btn.classList.add('active');
+          btn.setAttribute('aria-selected', 'true');
           state.filter = btn.dataset.filter;
           renderCalendar();
         });
       });
 
       $('api-toggle-btn').addEventListener('click', () => {
-        $('api-drawer').classList.toggle('open');
+        const drawer = $('api-drawer');
+        const open = drawer.classList.toggle('open');
+        $('api-toggle-btn').setAttribute('aria-expanded', String(open));
       });
 
-      document.querySelectorAll('.copy-btn').forEach((btn) => {
+      document.querySelectorAll('.copy-btn, [data-copy]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const text = $(btn.dataset.copy).textContent;
-          await navigator.clipboard.writeText(text);
+          const ok = await copyText(text);
           const orig = btn.textContent;
-          btn.textContent = 'Tersalin!';
+          btn.textContent = ok ? 'Tersalin!' : 'Gagal';
           setTimeout(() => (btn.textContent = orig), 1400);
         });
       });

@@ -37,6 +37,7 @@ func (s *Server) RegisterRoutes() http.Handler {
 	r.Get("/", s.handlePublicCalendar)
 	r.Get("/admin", s.handleAdminDashboard)
 	r.Get("/admin/", s.handleAdminDashboard)
+	r.Get("/assets/depth.css", s.handleDepthCSS)
 
 	r.Get("/api", s.handleGetEvents)
 	r.Get("/api/years", s.handleGetAvailableYears)

@@ -1,0 +1,738 @@
+/* Tanggalan — Litebase "Depth Model" shared tokens & primitives.
+   Self-contained: zero external fonts, zero CDN requests. */
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* 0 · Ground */
+  --ground: #ECEEF2;
+
+  /* Shell: chassis (sticky top bar) */
+  --chassis: #FBFBFC;
+  --chassis-hl: #FFFFFF;
+  --bay-bd: #DADDE3;
+
+  /* +1 · Card */
+  --card-a: #FFFFFF;
+  --card-b: #FCFCFD;
+  --card-bd: #E0E3E9;
+  --card-sh: inset 0 1px 0 #fff, 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px -4px rgba(16, 24, 40, 0.08);
+
+  /* −1 · Well */
+  --well: #EFF1F5;
+  --well-bd: #DFE2E8;
+  --well-line: #E4E7EC;
+  --well-sh: inset 0 1px 3px rgba(16, 24, 40, 0.09), inset 0 0 0 1px rgba(16, 24, 40, 0.015);
+  --well-hl: 0 1px 0 rgba(255, 255, 255, 0.95);
+  --field: #F4F5F8;
+
+  /* +2 · Key */
+  --key-a: #FFFFFF;
+  --key-b: #F2F3F6;
+  --key-bd: #D9DCE2;
+  --key-bd-b: #C3C7CF;
+  --key-sh: inset 0 1px 0 #fff, 0 1px 1px rgba(16, 24, 40, 0.06), 0 2px 4px -1px rgba(16, 24, 40, 0.08);
+  --key-hov: inset 0 1px 0 #fff, 0 1px 1px rgba(16, 24, 40, 0.07), 0 4px 8px -2px rgba(16, 24, 40, 0.12);
+  --key-dn: inset 0 1px 3px rgba(16, 24, 40, 0.14);
+
+  /* Ink */
+  --ink: #1A1D23;
+  --ink2: #3C424D;
+  --ink3: #4A505B;
+  --mut: #69707D;
+  --hair: #EDEFF2;
+  --link: #2F5FD0;
+
+  /* Primary blue key */
+  --pri-a: #5C8CF2;
+  --pri-b: #3A6BDB;
+  --pri-bd: #2F5ECC;
+  --pri-bd-b: #234CAE;
+  --pri-sh: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(30, 60, 140, 0.3), 0 4px 10px -3px rgba(58, 107, 219, 0.5);
+  --pri-dn: inset 0 1px 3px rgba(10, 30, 90, 0.35);
+
+  /* Destructive pink key */
+  --dan-a: #FFF5F3;
+  --dan-b: #FDE6E2;
+  --dan-bd: #EFC1B9;
+  --dan-bd-b: #E3A89E;
+  --dan-fg: #B3362A;
+  --dan-sh: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(179, 54, 42, 0.14);
+
+  /* Status & LED */
+  --success: #1F9D55;
+  --warning: #A3620A;
+  --danger: #D04A3A;
+  --led-sh: 0 0 0 2px rgba(31, 157, 85, 0.16), 0 0 6px rgba(31, 157, 85, 0.55);
+  --led-warn-sh: 0 0 0 2px rgba(163, 98, 10, 0.16), 0 0 6px rgba(163, 98, 10, 0.45);
+  --ring: #3A6BDB;
+  --ring-soft: rgba(58, 107, 219, 0.18);
+
+  /* Chips */
+  --chip-accent: #EEF3FD;
+  --chip-accent-border: #C9D8F8;
+  --chip-accent-foreground: #1E46A8;
+  --chip-neutral: #F3F5F8;
+  --chip-neutral-border: #DCE1E8;
+  --chip-neutral-foreground: #3C4A5E;
+  --chip-success: #EFF8F2;
+  --chip-success-border: #BFE3CC;
+  --chip-success-foreground: #1F7A46;
+  --chip-warning: #FFF3E4;
+  --chip-warning-border: #F3D5AE;
+  --chip-warning-foreground: #8A4B05;
+  --chip-danger: #FFF3F0;
+  --chip-danger-border: #F1C9C2;
+  --chip-danger-foreground: #B3362A;
+  --chip-sh: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(16, 24, 40, 0.05);
+
+  /* Callouts */
+  --callout-sh: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --callout-warning-a: #FFFAEE;
+  --callout-warning-b: #FFF4DD;
+  --callout-warning-bd: #F2D9A6;
+  --callout-warning-fg: #6E4500;
+  --callout-info-a: #F7F9FE;
+  --callout-info-b: #EEF3FD;
+  --callout-info-bd: #C9D8F8;
+  --callout-info-fg: #1E46A8;
+  --callout-danger-a: #FFF6F4;
+  --callout-danger-b: #FFEFEC;
+  --callout-danger-bd: #F1C9C2;
+  --callout-danger-fg: #9B2C21;
+
+  /* +3 · Overlay */
+  --ovl-sh: inset 0 1px 0 #fff, 0 1px 2px rgba(16, 24, 40, 0.06), 0 16px 36px -8px rgba(16, 24, 40, 0.22);
+  --scrim: rgba(26, 29, 35, 0.38);
+
+  /* Brand tiles */
+  --brand-a: #3B4049;
+  --brand-b: #14161A;
+  --brand-fg: #FFFFFF;
+  --ops-brand-a: #F8C089;
+  --ops-brand-b: #E08E3C;
+  --ops-brand-fg: #0B0C0E;
+  --logo-sh: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  /* Subtle selection fill */
+  --sel: rgba(58, 107, 219, 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Ground */
+  --ground: #0B0C0E;
+
+  /* Chassis */
+  --chassis: #131417;
+  --chassis-hl: rgba(255, 255, 255, 0.04);
+  --bay-bd: #1E2024;
+
+  /* Card */
+  --card-a: #1A1B1F;
+  --card-b: #151619;
+  --card-bd: #25272C;
+  --card-sh: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -6px rgba(0, 0, 0, 0.7);
+
+  /* Well */
+  --well: #0E0F11;
+  --well-bd: #1F2125;
+  --well-line: #1C1E22;
+  --well-sh: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+  --well-hl: 0 1px 0 rgba(255, 255, 255, 0.045);
+  --field: #0E0F11;
+
+  /* Key */
+  --key-a: #2C2E33;
+  --key-b: #1F2125;
+  --key-bd: #33363D;
+  --key-bd-b: #17181B;
+  --key-sh: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --key-hov: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 1px 2px rgba(0, 0, 0, 0.6), 0 4px 10px -3px rgba(0, 0, 0, 0.6);
+  --key-dn: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+
+  /* Ink */
+  --ink: #E7E9EC;
+  --ink2: #C9CDD4;
+  --ink3: #B4B9C2;
+  --mut: #9399A3;
+  --hair: #24262B;
+  --link: #8FB0F5;
+
+  /* Primary */
+  --pri-a: #6E9BF7;
+  --pri-b: #4474E0;
+  --pri-bd: #5C88EE;
+  --pri-bd-b: #2F58BC;
+  --pri-sh: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.55), 0 4px 16px -4px rgba(76, 127, 234, 0.65);
+  --pri-dn: inset 0 1px 3px rgba(0, 10, 40, 0.5);
+
+  /* Destructive */
+  --dan-a: #33191A;
+  --dan-b: #261314;
+  --dan-bd: #5A2A26;
+  --dan-bd-b: #3A1A17;
+  --dan-fg: #FF8A7A;
+  --dan-sh: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  /* Status & LED */
+  --success: #3FCF7F;
+  --warning: #F2C28B;
+  --danger: #D04A3A;
+  --led-sh: 0 0 0 2px rgba(63, 207, 127, 0.16), 0 0 6px rgba(63, 207, 127, 0.55);
+  --led-warn-sh: 0 0 0 2px rgba(242, 194, 139, 0.16), 0 0 6px rgba(242, 194, 139, 0.5);
+  --ring: #6E9BF7;
+  --ring-soft: rgba(110, 155, 247, 0.25);
+
+  /* Chips */
+  --chip-accent: #1B2742;
+  --chip-accent-border: #2C3F6B;
+  --chip-accent-foreground: #A9C2F7;
+  --chip-neutral: #1E242E;
+  --chip-neutral-border: #2E3746;
+  --chip-neutral-foreground: #B5C3D8;
+  --chip-success: #142A1E;
+  --chip-success-border: #24503A;
+  --chip-success-foreground: #7FDCA4;
+  --chip-warning: #2A2015;
+  --chip-warning-border: #5A4220;
+  --chip-warning-foreground: #F2C28B;
+  --chip-danger: #2A1715;
+  --chip-danger-border: #5A2A26;
+  --chip-danger-foreground: #FF8A7A;
+  --chip-sh: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.4);
+
+  /* Callouts */
+  --callout-sh: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --callout-warning-a: #2A2015;
+  --callout-warning-b: #261D12;
+  --callout-warning-bd: #5A4220;
+  --callout-warning-fg: #F2C28B;
+  --callout-info-a: #1B2742;
+  --callout-info-b: #18223A;
+  --callout-info-bd: #2C3F6B;
+  --callout-info-fg: #A9C2F7;
+  --callout-danger-a: #2A1715;
+  --callout-danger-b: #261314;
+  --callout-danger-bd: #5A2A26;
+  --callout-danger-fg: #FF8A7A;
+
+  /* Overlay */
+  --ovl-sh: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6), 0 18px 40px -8px rgba(0, 0, 0, 0.8);
+  --scrim: rgba(0, 0, 0, 0.62);
+
+  --sel: rgba(143, 176, 245, 0.1);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--ground);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--mut);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Chassis Header ───────────────────────────────────────────────────── */
+.chassis {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--chassis);
+  border-bottom: 1px solid var(--bay-bd);
+  box-shadow: inset 0 1px 0 var(--chassis-hl);
+}
+
+.chassis-left,
+.chassis-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chassis-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.chassis-left {
+  flex: 0 1 auto;
+}
+
+.logo {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--brand-a), var(--brand-b));
+  color: var(--brand-fg);
+  box-shadow: var(--logo-sh);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+
+.logo-ops {
+  background: linear-gradient(180deg, var(--ops-brand-a), var(--ops-brand-b));
+  color: var(--ops-brand-fg);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.breadcrumb strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.breadcrumb .sep {
+  color: var(--mut);
+  opacity: 0.6;
+}
+
+/* ── Card (+1) ────────────────────────────────────────────────────────── */
+.card {
+  background: linear-gradient(180deg, var(--card-a), var(--card-b));
+  border: 1px solid var(--card-bd);
+  border-radius: 12px;
+  box-shadow: var(--card-sh);
+}
+
+/* ── Well (−1) ────────────────────────────────────────────────────────── */
+.well {
+  background: var(--well);
+  border: 1px solid var(--well-bd);
+  border-radius: 9px;
+  box-shadow: var(--well-sh), var(--well-hl);
+}
+
+/* ── Keys (+2) ────────────────────────────────────────────────────────── */
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--key-bd);
+  border-bottom-color: var(--key-bd-b);
+  background: linear-gradient(180deg, var(--key-a), var(--key-b));
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--key-sh);
+  cursor: pointer;
+  user-select: none;
+  transition: box-shadow 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+}
+
+.key:hover {
+  text-decoration: none;
+  box-shadow: var(--key-hov);
+}
+
+.key:active {
+  box-shadow: var(--key-dn);
+  transform: translateY(0.5px);
+}
+
+.key:disabled,
+.key[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.key-sm {
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+
+.key-primary {
+  border-color: var(--pri-bd);
+  border-bottom-color: var(--pri-bd-b);
+  background: linear-gradient(180deg, var(--pri-a), var(--pri-b));
+  color: #FFFFFF;
+  box-shadow: var(--pri-sh);
+}
+
+.key-primary:hover {
+  color: #FFFFFF;
+  box-shadow: var(--pri-sh);
+  filter: brightness(1.03);
+}
+
+.key-primary:active {
+  box-shadow: var(--pri-dn);
+}
+
+.key-danger {
+  border-color: var(--dan-bd);
+  border-bottom-color: var(--dan-bd-b);
+  background: linear-gradient(180deg, var(--dan-a), var(--dan-b));
+  color: var(--dan-fg);
+  box-shadow: var(--dan-sh);
+}
+
+.key-danger:hover {
+  box-shadow: var(--dan-sh);
+  filter: brightness(0.98);
+}
+
+.key-danger:active {
+  box-shadow: var(--key-dn);
+}
+
+.w-full {
+  width: 100%;
+}
+
+/* ── Segmented control (well track + raised key thumb) ────────────────── */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--well);
+  border: 1px solid var(--well-bd);
+  border-radius: 9px;
+  box-shadow: var(--well-sh), var(--well-hl);
+  max-width: 100%;
+}
+
+.seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mut);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.seg-btn:hover {
+  color: var(--ink);
+}
+
+.seg-btn.active {
+  color: var(--ink);
+  font-weight: 600;
+  background: linear-gradient(180deg, var(--key-a), var(--key-b));
+  border-color: var(--key-bd);
+  border-bottom-color: var(--key-bd-b);
+  box-shadow: var(--key-sh);
+}
+
+.segmented.mono .seg-btn {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Chips ────────────────────────────────────────────────────────────── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--chip-neutral-border);
+  background: var(--chip-neutral);
+  color: var(--chip-neutral-foreground);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  box-shadow: var(--chip-sh);
+  white-space: nowrap;
+}
+
+.chip-neutral {
+  background: var(--chip-neutral);
+  border-color: var(--chip-neutral-border);
+  color: var(--chip-neutral-foreground);
+}
+
+.chip-accent {
+  background: var(--chip-accent);
+  border-color: var(--chip-accent-border);
+  color: var(--chip-accent-foreground);
+}
+
+.chip-success {
+  background: var(--chip-success);
+  border-color: var(--chip-success-border);
+  color: var(--chip-success-foreground);
+}
+
+.chip-warning {
+  background: var(--chip-warning);
+  border-color: var(--chip-warning-border);
+  color: var(--chip-warning-foreground);
+}
+
+.chip-danger {
+  background: var(--chip-danger);
+  border-color: var(--chip-danger-border);
+  color: var(--chip-danger-foreground);
+}
+
+/* ── LED ──────────────────────────────────────────────────────────────── */
+.led {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: var(--led-sh);
+}
+
+.led-warning {
+  background: var(--warning);
+  box-shadow: var(--led-warn-sh);
+}
+
+/* ── Callouts ─────────────────────────────────────────────────────────── */
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--callout-info-bd);
+  background: linear-gradient(180deg, var(--callout-info-a), var(--callout-info-b));
+  color: var(--callout-info-fg);
+  box-shadow: var(--callout-sh);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.callout strong {
+  font-weight: 600;
+}
+
+.callout-warning {
+  border-color: var(--callout-warning-bd);
+  background: linear-gradient(180deg, var(--callout-warning-a), var(--callout-warning-b));
+  color: var(--callout-warning-fg);
+}
+
+.callout-info {
+  border-color: var(--callout-info-bd);
+  background: linear-gradient(180deg, var(--callout-info-a), var(--callout-info-b));
+  color: var(--callout-info-fg);
+}
+
+.callout-danger {
+  border-color: var(--callout-danger-bd);
+  background: linear-gradient(180deg, var(--callout-danger-a), var(--callout-danger-b));
+  color: var(--callout-danger-fg);
+}
+
+.callout-success {
+  border-color: var(--chip-success-border);
+  background: linear-gradient(180deg, var(--chip-success), var(--chip-success));
+  color: var(--chip-success-foreground);
+}
+
+/* ── Form fields ──────────────────────────────────────────────────────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field label,
+.label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+.input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--well-bd);
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  box-shadow: var(--well-sh);
+  outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.input::placeholder {
+  color: var(--mut);
+  opacity: 0.8;
+}
+
+.input:focus {
+  border-color: var(--pri-bd);
+  box-shadow: var(--well-sh), 0 0 0 3px var(--ring-soft);
+}
+
+.helper-text {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+
+/* ── Misc shared ──────────────────────────────────────────────────────── */
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .chassis {
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+  }
+
+  .chassis-left,
+  .chassis-right {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
