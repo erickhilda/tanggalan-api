@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -17,7 +15,6 @@ import (
 	"tanggalan-api/internal/server"
 
 	_ "github.com/joho/godotenv/autoload"
-	_ "modernc.org/sqlite"
 )
 
 func gracefulShutdown(apiServer *http.Server, done chan bool) {
@@ -60,21 +57,15 @@ func main() {
 			log.Fatal("The -file flag is required when using -sync. Example: go run cmd/api/main.go -sync -year 2024 -file \"...\"")
 		}
 
-		dbPath := os.Getenv("DB_PATH")
-		if dbPath == "" {
-			dbPath = "./data/dev.db" // Default fallback
-		}
-
-		conn, err := sql.Open("sqlite", dbPath)
+		store, backend, err := database.OpenStoreFromEnv(context.Background())
 		if err != nil {
-			log.Fatalf("Failed to connect to database: %v", err)
+			log.Fatalf("Failed to open database: %v", err)
 		}
-		defer conn.Close()
-
-		queries := database.New(conn)
+		defer store.Close()
+		log.Printf("Using %s database backend", backend)
 
 		log.Printf("Starting full year sync for %d from file...", *yearFlag)
-		status, err := scraper.SyncEventsFromFile(context.Background(), queries, *fileFlag, *yearFlag)
+		status, err := scraper.SyncEventsFromFile(context.Background(), store, *fileFlag, *yearFlag)
 		if err != nil {
 			log.Fatalf("Failed to sync from file: %v", err)
 		}

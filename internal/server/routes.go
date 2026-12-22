@@ -103,12 +103,10 @@ func (s *Server) isAuthenticated(r *http.Request) bool {
 
 func (s *Server) handleGetEvents(w http.ResponseWriter, r *http.Request) {
 	yearParam := r.URL.Query().Get("year")
-	year, ok := validYear(yearParam)
-	if !ok {
+	if _, ok := validYear(yearParam); !ok {
 		http.Error(w, "invalid or missing year", http.StatusBadRequest)
 		return
 	}
-	_ = year
 
 	monthParam := r.URL.Query().Get("month")
 	var (
@@ -116,17 +114,14 @@ func (s *Server) handleGetEvents(w http.ResponseWriter, r *http.Request) {
 		err    error
 	)
 	if monthParam == "" {
-		events, err = s.q.GetEventsByYear(r.Context(), yearParam)
+		events, err = s.store.GetEventsByYear(r.Context(), yearParam)
 	} else {
 		month, convErr := strconv.Atoi(monthParam)
 		if convErr != nil || month < 1 || month > 12 {
 			http.Error(w, "invalid month", http.StatusBadRequest)
 			return
 		}
-		events, err = s.q.GetEventsByMonthAndYear(r.Context(), db.GetEventsByMonthAndYearParams{
-			Year:  yearParam,
-			Month: fmt.Sprintf("%02d", month),
-		})
+		events, err = s.store.GetEventsByMonthAndYear(r.Context(), yearParam, fmt.Sprintf("%02d", month))
 	}
 	if err != nil {
 		http.Error(w, "failed to get events", http.StatusInternalServerError)
@@ -139,25 +134,15 @@ func (s *Server) handleGetEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGetAvailableYears(w http.ResponseWriter, r *http.Request) {
-	years, err := s.q.GetAvailableYears(r.Context())
+	years, err := s.store.GetAvailableYears(r.Context())
 	if err != nil {
 		http.Error(w, "failed to get years", http.StatusInternalServerError)
 		return
 	}
-	result := make([]string, 0, len(years))
-	for _, year := range years {
-		switch v := year.(type) {
-		case string:
-			result = append(result, v)
-		case []byte:
-			result = append(result, string(v))
-		case nil:
-			continue
-		default:
-			result = append(result, fmt.Sprint(v))
-		}
+	if years == nil {
+		years = []string{}
 	}
-	writeJSON(w, http.StatusOK, result)
+	writeJSON(w, http.StatusOK, years)
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -321,30 +306,16 @@ func (s *Server) handlePublishYear(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	tx, err := s.dbConn.BeginTx(r.Context(), nil)
-	if err != nil {
-		http.Error(w, "failed to begin transaction", http.StatusInternalServerError)
-		return
-	}
-	defer tx.Rollback()
-
-	q := s.q.WithTx(tx)
-	if err := q.DeleteEventsByYear(r.Context(), yearParam); err != nil {
-		http.Error(w, "failed to replace events", http.StatusInternalServerError)
-		return
-	}
+	params := make([]db.InsertEventParams, 0, len(normalized))
 	for _, ev := range normalized {
-		if err := q.InsertEvent(r.Context(), db.InsertEventParams{
+		params = append(params, db.InsertEventParams{
 			Title:             ev.Title,
 			Date:              ev.Date,
 			IsNationalHoliday: ev.IsNationalHoliday,
-		}); err != nil {
-			http.Error(w, "failed to insert events", http.StatusInternalServerError)
-			return
-		}
+		})
 	}
-	if err := tx.Commit(); err != nil {
-		http.Error(w, "failed to commit events", http.StatusInternalServerError)
+	if err := s.store.ReplaceYearEvents(r.Context(), yearParam, params); err != nil {
+		http.Error(w, "failed to replace events", http.StatusInternalServerError)
 		return
 	}
 

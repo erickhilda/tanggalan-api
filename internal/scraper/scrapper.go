@@ -217,7 +217,11 @@ func ParseEventsFromFile(filePath string, year int) ([]Holiday, error) {
 	return parsePDFText(string(bytes), year), nil
 }
 
-func SyncEventsFromFile(ctx context.Context, q *db.Queries, filePath string, year int) (string, error) {
+type EventInserter interface {
+	InsertEvent(ctx context.Context, arg db.InsertEventParams) error
+}
+
+func SyncEventsFromFile(ctx context.Context, q EventInserter, filePath string, year int) (string, error) {
 	log.Printf("Parsing file: %s...", filePath)
 
 	events, err := ParseEventsFromFile(filePath, year)

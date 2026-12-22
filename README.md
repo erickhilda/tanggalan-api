@@ -15,7 +15,7 @@ Holiday data is parsed directly from official SKB 3 Menteri PDFs. When a PDF con
 
 - **Language:** Go 1.24
 - **Routing:** [go-chi/chi](https://github.com/go-chi/chi)
-- **Database:** SQLite via [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) (CGO-free)
+- **Database:** SakuDB (managed SQLite over ADR-006 HTTP JSON API) with local SQLite via [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) as automatic fallback (CGO-free)
 - **Queries:** [sqlc](https://sqlc.dev/)
 - **Migrations:** [goose](https://github.com/pressly/goose)
 - **PDF/OCR:** `github.com/ledongthuc/pdf`, Tesseract TSV, Ghostscript or Poppler
@@ -29,23 +29,26 @@ Holiday data is parsed directly from official SKB 3 Menteri PDFs. When a PDF con
 - **Make**
 - **Docker** & **Docker Compose** (optional)
 
+## Database Configuration
+
+The API automatically selects its database backend from environment variables:
+
+- **SakuDB (primary):** set `SAKUDB_URL` (for example `https://sakudb.example.com`), `SAKUDB_DATABASE` (for example `tanggalan`), `SAKUDB_BRANCH` (defaults to `main`), and `SAKUDB_TOKEN`. SakuDB is accessed over its ADR-006 HTTP JSON API using the Go stdlib only.
+- **Local SQLite (fallback):** leave `SAKUDB_URL` empty to use a local SQLite file at `DB_PATH` (default `./data/dev.db`).
+
+The schema (`events` table) is initialized automatically on startup for both backends.
+
 ## Getting Started (Local Development)
 
-1. Copy `.env.example` to `.env` and set `ADMIN_PASSWORD` (and adjust `PORT` / `DB_PATH` if needed):
+1. Copy `.env.example` to `.env` and configure it:
 
    ```bash
    cp .env.example .env
-   # edit .env and set a strong ADMIN_PASSWORD
+   # edit .env: set ADMIN_PASSWORD and either fill in SakuDB credentials
+   # or leave SAKUDB_URL empty to use local SQLite at DB_PATH
    ```
 
-2. Initialize and migrate the database:
-
-   ```bash
-   make init-db
-   make migrate
-   ```
-
-3. Run the server:
+2. Run the server (the database schema is created automatically):
 
    ```bash
    make run
@@ -95,7 +98,7 @@ Requires `ADMIN_PASSWORD` to be configured. Authenticate with a cookie session v
 
 ## CLI Sync
 
-Sync a year directly from an SKB 3 Menteri PDF (or text file):
+Sync a year directly from an SKB 3 Menteri PDF (or text file). It uses the same `SAKUDB_*` / `DB_PATH` backend selection as the server:
 
 ```bash
 go run cmd/api/main.go -sync -year 2025 -file /path/to/skb-2025.pdf
@@ -103,16 +106,16 @@ go run cmd/api/main.go -sync -year 2025 -file /path/to/skb-2025.pdf
 
 ## Docker Deployment
 
-Build and start the API (with persistent SQLite data mounted at `./data`):
+Build and start the API. The schema is initialized automatically on startup, so `tanggalan-api` starts directly as a single container:
 
 ```bash
 docker compose up -d
 ```
 
-Run the database migration:
+When using local SQLite and you prefer running goose migrations manually instead of automatic schema initialization, the migration service is opt-in:
 
 ```bash
-docker compose run --rm migrate
+docker compose --profile local-migrate run --rm migrate
 ```
 
-The runtime image includes Tesseract (`ind` + `eng`) and Poppler for local OCR. Environment variables (including `ADMIN_PASSWORD`) are loaded from `.env` at runtime via `env_file` and are not baked into the image.
+The runtime image includes Tesseract (`ind` + `eng`) and Poppler for local OCR. Environment variables (including `ADMIN_PASSWORD` and `SAKUDB_*`) are loaded from `.env` at runtime via `env_file` and are not baked into the image.

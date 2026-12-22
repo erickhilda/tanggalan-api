@@ -1,11 +1,13 @@
 package server
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -15,7 +17,6 @@ import (
 	db "tanggalan-api/internal/database"
 
 	_ "github.com/joho/godotenv/autoload"
-	_ "modernc.org/sqlite"
 )
 
 const (
@@ -25,20 +26,22 @@ const (
 
 type Server struct {
 	port          int
-	dbConn        *sql.DB
-	q             *db.Queries
+	store         db.EventStore
 	adminPassword string
 	sessionsMu    sync.Mutex
 	sessions      map[string]time.Time
 }
 
-func NewServerWithDB(dbConn *sql.DB, adminPassword string) *Server {
+func NewServerWithStore(store db.EventStore, adminPassword string) *Server {
 	return &Server{
-		dbConn:        dbConn,
-		q:             db.New(dbConn),
+		store:         store,
 		adminPassword: adminPassword,
 		sessions:      make(map[string]time.Time),
 	}
+}
+
+func NewServerWithDB(dbConn *sql.DB, adminPassword string) *Server {
+	return NewServerWithStore(db.NewSQLiteStore(dbConn), adminPassword)
 }
 
 func NewServer() *http.Server {
@@ -46,19 +49,16 @@ func NewServer() *http.Server {
 	if err != nil || port == 0 {
 		port = 8080
 	}
-	dbPath := os.Getenv("DB_PATH")
-	if dbPath == "" {
-		dbPath = "./data/dev.db"
-	}
 
-	// 1. Setup SQLite connection
-	conn, err := sql.Open("sqlite", dbPath)
+	// 1. Setup database backend (SakuDB or local SQLite)
+	store, backend, err := db.OpenStoreFromEnv(context.Background())
 	if err != nil {
 		panic(err)
 	}
+	log.Printf("database backend: %s", backend)
 
 	// 2. Setup server
-	s := NewServerWithDB(conn, os.Getenv("ADMIN_PASSWORD"))
+	s := NewServerWithStore(store, os.Getenv("ADMIN_PASSWORD"))
 	s.port = port
 
 	// Declare Server config
