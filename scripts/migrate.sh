@@ -7,5 +7,8 @@ if [ -f .env ]; then
 fi
 
 DB_FILE="${DB_PATH:-./data/dev.db}"
+DB_FILE="${DB_FILE%\"}"
+DB_FILE="${DB_FILE#\"}"
+mkdir -p "$(dirname "$DB_FILE")"
 
 goose -dir sql/schema sqlite3 "$DB_FILE" "$@"

@@ -8,10 +8,12 @@ fi
 
 # Use DB_PATH from .env, fallback default
 DB_FILE="${DB_PATH:-./data/dev.db}"
+DB_FILE="${DB_FILE%\"}"
+DB_FILE="${DB_FILE#\"}"
 
 echo "Creating DB if not exist: $DB_FILE"
-mkdir -p ./data
-touch $DB_FILE
+mkdir -p "$(dirname "$DB_FILE")"
+touch "$DB_FILE"
 
 echo "Running goose migration..."
-goose -dir sql/schema sqlite3 $DB_FILE up
+goose -dir sql/schema sqlite3 "$DB_FILE" up

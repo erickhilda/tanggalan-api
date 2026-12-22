@@ -9,7 +9,9 @@ services:
     volumes:
       - ./data:/app/data
     restart: always
-    command: ./server
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   migrate:
     build:
@@ -19,3 +21,4 @@ services:
     volumes:
       - ./data:/app/data
     entrypoint: ./scripts/init_db.sh
+    restart: "no"

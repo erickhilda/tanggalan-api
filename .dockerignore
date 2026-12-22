@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.DS_Store
+data/
+*.db
+*.pdf
+tmp_api
+debug.go
+BRIEF.md
+RESULT-*.md
+.air.toml
+README.md
