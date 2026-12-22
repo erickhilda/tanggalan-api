@@ -49,8 +49,10 @@ COPY --from=builder /app/server /app/server
 COPY --from=builder /app/start.sh /app/start.sh
 COPY --from=builder /app/sql /app/sql
 
-RUN chmod +x /app/start.sh
+RUN chmod 0755 /app/server /app/start.sh
 
-EXPOSE 8080
+USER 65532:65534
+
+EXPOSE 8080 8081
 
 ENTRYPOINT ["/app/start.sh"]

@@ -461,6 +461,66 @@ func TestAdminPublishValidation(t *testing.T) {
 	}
 }
 
+func TestPublicRouterExcludesAdminRoutes(t *testing.T) {
+	s, conn := setupTestServer(t, testAdminPassword)
+	seedEvents(t, conn)
+	h := s.RegisterPublicRoutes()
+
+	for _, target := range []string{"/", "/assets/depth.css", "/api?year=2025", "/api/years"} {
+		rec := doRequest(t, h, http.MethodGet, target, nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Errorf("GET %s status = %d, want 200", target, rec.Code)
+		}
+	}
+
+	checks := []struct {
+		method string
+		target string
+	}{
+		{http.MethodGet, "/admin"},
+		{http.MethodGet, "/admin/"},
+		{http.MethodPost, "/admin/api/login"},
+		{http.MethodGet, "/admin/api/me"},
+		{http.MethodPost, "/admin/api/parse"},
+		{http.MethodPut, "/admin/api/events/2025"},
+	}
+	for _, c := range checks {
+		rec := doRequest(t, h, c.method, c.target, strings.NewReader(`{"password":"x"}`), func(r *http.Request) {
+			r.Header.Set("Authorization", "Bearer "+testAdminPassword)
+		})
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s %s status = %d, want 404", c.method, c.target, rec.Code)
+		}
+	}
+}
+
+func TestOperatorRouterServesAdmin(t *testing.T) {
+	s, conn := setupTestServer(t, testAdminPassword)
+	seedEvents(t, conn)
+	h := s.RegisterOperatorRoutes()
+
+	for _, target := range []string{"/", "/admin"} {
+		rec := doRequest(t, h, http.MethodGet, target, nil, nil)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want 200", target, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), "Tanggalan Admin") {
+			t.Errorf("GET %s body does not contain operator dashboard", target)
+		}
+	}
+
+	rec := doRequest(t, h, http.MethodGet, "/admin/api/me", nil, nil)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("me without auth status = %d, want 401", rec.Code)
+	}
+	rec = doRequest(t, h, http.MethodGet, "/admin/api/me", nil, func(r *http.Request) {
+		r.Header.Set("Authorization", "Bearer "+testAdminPassword)
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("me with auth status = %d, want 200", rec.Code)
+	}
+}
+
 func TestEmbeddedWebPages(t *testing.T) {
 	s, _ := setupTestServer(t, testAdminPassword)
 	h := s.RegisterRoutes()

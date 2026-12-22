@@ -15,7 +15,7 @@ Holiday data is parsed directly from official SKB 3 Menteri PDFs. When a PDF con
 
 - **Language:** Go 1.24
 - **Routing:** [go-chi/chi](https://github.com/go-chi/chi)
-- **Database:** SakuDB (managed SQLite over ADR-006 HTTP JSON API) with local SQLite via [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) as automatic fallback (CGO-free)
+- **Database:** SakuDB (managed SQLite over HTTP JSON API) with local SQLite via [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) as automatic fallback (CGO-free)
 - **Queries:** [sqlc](https://sqlc.dev/)
 - **Migrations:** [goose](https://github.com/pressly/goose)
 - **PDF/OCR:** `github.com/ledongthuc/pdf`, Tesseract TSV, Ghostscript or Poppler
@@ -33,7 +33,7 @@ Holiday data is parsed directly from official SKB 3 Menteri PDFs. When a PDF con
 
 The API automatically selects its database backend from environment variables:
 
-- **SakuDB (primary):** set `SAKUDB_URL` (for example `https://sakudb.example.com`), `SAKUDB_DATABASE` (for example `tanggalan`), `SAKUDB_BRANCH` (defaults to `main`), and `SAKUDB_TOKEN`. SakuDB is accessed over its ADR-006 HTTP JSON API using the Go stdlib only.
+- **SakuDB (primary):** set `SAKUDB_URL` (for example `https://sakudb.example.com`), `SAKUDB_DATABASE` (for example `tanggalan`), `SAKUDB_BRANCH` (defaults to `main`), and `SAKUDB_TOKEN`. SakuDB is accessed over its HTTP JSON API using the Go stdlib only.
 - **Local SQLite (fallback):** leave `SAKUDB_URL` empty to use a local SQLite file at `DB_PATH` (default `./data/dev.db`).
 
 The schema (`events` table) is initialized automatically on startup for both backends.
@@ -119,3 +119,12 @@ docker compose --profile local-migrate run --rm migrate
 ```
 
 The runtime image includes Tesseract (`ind` + `eng`) and Poppler for local OCR. Environment variables (including `ADMIN_PASSWORD` and `SAKUDB_*`) are loaded from `.env` at runtime via `env_file` and are not baked into the image.
+
+## Dual-Listener Mode (Public / Operator Isolation)
+
+For production deployments where the operator dashboard should not be exposed on the public ingress, set `OPERATOR_PORT` (for example `OPERATOR_PORT=8081`) alongside `PORT=8080`. The server then starts two separate HTTP listeners:
+
+- **Public (`PORT`, e.g. `:8080`)** — public calendar (`/`, `/assets/depth.css`) and read-only API (`/api`, `/api/years`); no `/admin*` routes are registered.
+- **Operator (`OPERATOR_PORT`, e.g. `:8081`)** — dashboard (`/`, `/admin`), public assets/API, and `/admin/api/*`; keep this port private behind your internal network or VPN/tailnet.
+
+For local development, leave `OPERATOR_PORT=` empty to keep the combined single-port listener on `PORT` (`:8080`).

@@ -22,10 +22,9 @@ import (
 
 const maxUploadBytes = 20 << 20
 
-func (s *Server) RegisterRoutes() http.Handler {
+func newRouter() *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
-
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"https://*", "http://*"},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
@@ -33,6 +32,51 @@ func (s *Server) RegisterRoutes() http.Handler {
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
+	return r
+}
+
+// RegisterPublicRoutes mounts only the public calendar and read-only API.
+// No /admin or /admin/api/* routes are registered.
+func (s *Server) RegisterPublicRoutes() http.Handler {
+	r := newRouter()
+
+	r.Get("/", s.handlePublicCalendar)
+	r.Get("/assets/depth.css", s.handleDepthCSS)
+	r.Get("/api", s.handleGetEvents)
+	r.Get("/api/years", s.handleGetAvailableYears)
+
+	return r
+}
+
+// RegisterOperatorRoutes mounts the tailnet-only operator dashboard, the
+// public surface, and the protected admin API.
+func (s *Server) RegisterOperatorRoutes() http.Handler {
+	r := newRouter()
+
+	r.Get("/", s.handleAdminDashboard)
+	r.Get("/admin", s.handleAdminDashboard)
+	r.Get("/admin/", s.handleAdminDashboard)
+	r.Get("/assets/depth.css", s.handleDepthCSS)
+	r.Get("/api", s.handleGetEvents)
+	r.Get("/api/years", s.handleGetAvailableYears)
+
+	r.Post("/admin/api/login", s.handleLogin)
+	r.Post("/admin/api/logout", s.handleLogout)
+
+	r.Group(func(r chi.Router) {
+		r.Use(s.requireAdmin)
+		r.Get("/admin/api/me", s.handleMe)
+		r.Post("/admin/api/parse", s.handleParse)
+		r.Put("/admin/api/events/{year}", s.handlePublishYear)
+	})
+
+	return r
+}
+
+// RegisterRoutes mounts the combined public + operator router for local
+// development on a single port and for existing tests.
+func (s *Server) RegisterRoutes() http.Handler {
+	r := newRouter()
 
 	r.Get("/", s.handlePublicCalendar)
 	r.Get("/admin", s.handleAdminDashboard)

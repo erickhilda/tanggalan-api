@@ -22,8 +22,10 @@ tmp/
 .vscode
 .idea
 
-# .env file
+# Environment files
 .env
+*.env
+!*.env.example
 
 # Project build
 main

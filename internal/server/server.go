@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,6 +33,13 @@ type Server struct {
 	sessions      map[string]time.Time
 }
 
+// Runtime owns the HTTP listeners and database store for one process.
+type Runtime struct {
+	Servers []*http.Server
+	Roles   []string
+	Store   db.EventStore
+}
+
 func NewServerWithStore(store db.EventStore, adminPassword string) *Server {
 	return &Server{
 		store:         store,
@@ -44,33 +52,66 @@ func NewServerWithDB(dbConn *sql.DB, adminPassword string) *Server {
 	return NewServerWithStore(db.NewSQLiteStore(dbConn), adminPassword)
 }
 
-func NewServer() *http.Server {
-	port, err := strconv.Atoi(os.Getenv("PORT"))
-	if err != nil || port == 0 {
+func parsePort(raw string) (int, bool) {
+	port, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || port < 1 || port > 65535 {
+		return 0, false
+	}
+	return port, true
+}
+
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:         addr,
+		Handler:      handler,
+		IdleTimeout:  time.Minute,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 30 * time.Second,
+	}
+}
+
+// NewHTTPServers opens the configured store and builds the HTTP listeners.
+// With OPERATOR_PORT set to a valid port distinct from PORT, the primary
+// listener serves only public routes and a second listener serves the operator
+// surface. Otherwise a single combined listener is returned.
+func NewHTTPServers() *Runtime {
+	port, ok := parsePort(os.Getenv("PORT"))
+	if !ok {
 		port = 8080
 	}
 
-	// 1. Setup database backend (SakuDB or local SQLite)
 	store, backend, err := db.OpenStoreFromEnv(context.Background())
 	if err != nil {
 		panic(err)
 	}
 	log.Printf("database backend: %s", backend)
 
-	// 2. Setup server
 	s := NewServerWithStore(store, os.Getenv("ADMIN_PASSWORD"))
 	s.port = port
 
-	// Declare Server config
-	server := &http.Server{
-		Addr:         fmt.Sprintf(":%d", s.port),
-		Handler:      s.RegisterRoutes(),
-		IdleTimeout:  time.Minute,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 30 * time.Second,
+	operatorRaw := strings.TrimSpace(os.Getenv("OPERATOR_PORT"))
+	operatorPort, operatorValid := parsePort(operatorRaw)
+	if operatorRaw != "" && (!operatorValid || operatorPort == port) {
+		log.Printf("OPERATOR_PORT=%q is invalid or equals PORT=%d; using combined listener", operatorRaw, port)
+		operatorValid = false
 	}
 
-	return server
+	if !operatorValid {
+		return &Runtime{
+			Servers: []*http.Server{newHTTPServer(fmt.Sprintf(":%d", port), s.RegisterRoutes())},
+			Roles:   []string{"combined"},
+			Store:   store,
+		}
+	}
+
+	return &Runtime{
+		Servers: []*http.Server{
+			newHTTPServer(fmt.Sprintf(":%d", port), s.RegisterPublicRoutes()),
+			newHTTPServer(fmt.Sprintf(":%d", operatorPort), s.RegisterOperatorRoutes()),
+		},
+		Roles: []string{"public", "operator"},
+		Store: store,
+	}
 }
 
 func (s *Server) newSessionToken() (string, error) {
