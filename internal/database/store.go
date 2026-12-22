@@ -9,16 +9,9 @@ import (
 	"strings"
 )
 
-const eventsSchemaSQL = `CREATE TABLE IF NOT EXISTS events (
-  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
-  title               TEXT    NOT NULL,
-  date                TEXT    NOT NULL,
-  is_national_holiday BOOLEAN NOT NULL DEFAULT FALSE,
-  UNIQUE(title, date)
-)`
-
 type EventStore interface {
 	InitSchema(ctx context.Context) error
+	RunMigrations(ctx context.Context, migrations []Migration) error
 	GetEventsByYear(ctx context.Context, year string) ([]Event, error)
 	GetEventsByMonthAndYear(ctx context.Context, year, month string) ([]Event, error)
 	GetAvailableYears(ctx context.Context) ([]string, error)

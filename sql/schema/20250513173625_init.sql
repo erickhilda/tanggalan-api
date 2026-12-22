@@ -1,7 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-SELECT 'up SQL query';
-CREATE TABLE events (
+CREATE TABLE IF NOT EXISTS events (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
   title               TEXT    NOT NULL,
   date                TEXT    NOT NULL,
@@ -12,6 +11,5 @@ CREATE TABLE events (
 
 -- +goose Down
 -- +goose StatementBegin
-SELECT 'down SQL query';
-DROP TABLE events;
+DROP TABLE IF EXISTS events;
 -- +goose StatementEnd

@@ -22,10 +22,11 @@ func NewSQLiteStore(dbConn *sql.DB) *SQLiteStore {
 }
 
 func (s *SQLiteStore) InitSchema(ctx context.Context) error {
-	if _, err := s.db.ExecContext(ctx, eventsSchemaSQL); err != nil {
+	migrations, err := defaultMigrations()
+	if err != nil {
 		return fmt.Errorf("sqlite init schema: %w", err)
 	}
-	return nil
+	return s.RunMigrations(ctx, migrations)
 }
 
 func (s *SQLiteStore) GetEventsByYear(ctx context.Context, year string) ([]Event, error) {

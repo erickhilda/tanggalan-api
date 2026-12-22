@@ -161,11 +161,11 @@ func (s *SakuDBStore) query(ctx context.Context, statements ...sakuStatement) (*
 }
 
 func (s *SakuDBStore) InitSchema(ctx context.Context) error {
-	_, err := s.query(ctx, sakuStatement{SQL: eventsSchemaSQL})
+	migrations, err := defaultMigrations()
 	if err != nil {
 		return fmt.Errorf("sakudb init schema: %w", err)
 	}
-	return nil
+	return s.RunMigrations(ctx, migrations)
 }
 
 func (s *SakuDBStore) GetEventsByYear(ctx context.Context, year string) ([]Event, error) {

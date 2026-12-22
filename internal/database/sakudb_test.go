@@ -85,8 +85,8 @@ func TestSakuDBInitSchema(t *testing.T) {
 	if err := store.InitSchema(context.Background()); err != nil {
 		t.Fatalf("InitSchema: %v", err)
 	}
-	if len(*calls) != 1 {
-		t.Fatalf("calls = %d, want 1", len(*calls))
+	if len(*calls) != 3 {
+		t.Fatalf("calls = %d, want 3 (create tracking, select applied, apply migration)", len(*calls))
 	}
 	call := (*calls)[0]
 	if call.method != http.MethodPost {
@@ -101,14 +101,27 @@ func TestSakuDBInitSchema(t *testing.T) {
 	if call.contentType != "application/json" {
 		t.Fatalf("Content-Type = %q", call.contentType)
 	}
-	if len(call.body.Statements) != 1 {
-		t.Fatalf("statements = %d, want 1", len(call.body.Statements))
+	if len(call.body.Statements) != 1 || !strings.Contains(call.body.Statements[0].SQL, "CREATE TABLE IF NOT EXISTS schema_migrations") {
+		t.Fatalf("tracking table creation = %+v", call.body.Statements)
 	}
-	sql := call.body.Statements[0].SQL
+	if len((*calls)[1].body.Statements) != 1 || (*calls)[1].body.Statements[0].SQL != selectAppliedMigrationsSQL {
+		t.Fatalf("applied versions query = %+v", (*calls)[1].body.Statements)
+	}
+	apply := (*calls)[2].body.Statements
+	if len(apply) != 2 {
+		t.Fatalf("statements = %d, want 2", len(apply))
+	}
+	sql := apply[0].SQL
 	for _, want := range []string{"CREATE TABLE IF NOT EXISTS events", "id                  INTEGER PRIMARY KEY AUTOINCREMENT", "UNIQUE(title, date)"} {
 		if !strings.Contains(sql, want) {
 			t.Fatalf("schema SQL missing %q: %s", want, sql)
 		}
+	}
+	if apply[1].SQL != insertMigrationSQL {
+		t.Fatalf("insert migration SQL = %q", apply[1].SQL)
+	}
+	if len(apply[1].Args) != 2 || apply[1].Args[0] != "20250513173625_init" {
+		t.Fatalf("insert migration args = %#v", apply[1].Args)
 	}
 }
 
@@ -389,8 +402,13 @@ func TestOpenStoreFromEnvSelectsSakuDB(t *testing.T) {
 	if backend != "sakudb" {
 		t.Fatalf("backend = %q, want sakudb", backend)
 	}
-	if len(*calls) != 1 || (*calls)[0].path != "/v1/databases/tanggalan/branches/preview/query" {
-		t.Fatalf("unexpected init call: %+v", *calls)
+	if len(*calls) != 3 {
+		t.Fatalf("calls = %d, want 3", len(*calls))
+	}
+	for _, call := range *calls {
+		if call.path != "/v1/databases/tanggalan/branches/preview/query" {
+			t.Fatalf("unexpected init call: %+v", call)
+		}
 	}
 }
 

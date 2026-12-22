@@ -46,7 +46,18 @@ func main() {
 	syncFlag := flag.Bool("sync", false, "Run the scraper to sync events instead of starting the web server")
 	fileFlag := flag.String("file", "", "Path to the official SKB 3 Menteri PDF or text file. Required if -sync is true.")
 	yearFlag := flag.Int("year", 0, "Year to sync. Required if -sync is true.")
+	migrateFlag := flag.Bool("migrate", false, "Run pending database migrations and exit")
 	flag.Parse()
+
+	if *migrateFlag {
+		store, backend, err := database.OpenStoreFromEnv(context.Background())
+		if err != nil {
+			log.Fatalf("Failed to run migrations: %v", err)
+		}
+		defer store.Close()
+		log.Printf("Migrations complete on %s database backend", backend)
+		return
+	}
 
 	// If -sync is true, we run the scraper and exit
 	if *syncFlag {
