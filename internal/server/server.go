@@ -66,7 +66,7 @@ func newHTTPServer(addr string, handler http.Handler) *http.Server {
 		Handler:      handler,
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 30 * time.Second,
+		WriteTimeout: 60 * time.Second,
 	}
 }
 

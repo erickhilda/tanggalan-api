@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -144,6 +145,9 @@ func ocrPages(pageFiles []string, lang string) ([][]ocrWord, error) {
 	errs := make([]error, len(pageFiles))
 
 	workers := ocrWorkerCount
+	if procs := runtime.GOMAXPROCS(0); workers > procs {
+		workers = procs
+	}
 	if workers > len(pageFiles) {
 		workers = len(pageFiles)
 	}
@@ -176,6 +180,7 @@ func ocrPages(pageFiles []string, lang string) ([][]ocrWord, error) {
 
 func ocrPage(pngPath, lang string) ([]ocrWord, error) {
 	cmd := exec.Command("tesseract", pngPath, "stdout", "-l", lang, "--psm", ocrTesseractArgs, "tsv")
+	cmd.Env = append(os.Environ(), "OMP_THREAD_LIMIT=1")
 	out, err := cmd.Output()
 	if err != nil {
 		if ee, ok := err.(*exec.ExitError); ok {
